@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Richmond Eats</title>
+<meta name="description" content="Tick what you feel like and get a few places to eat around Richmond, BC.">
+<meta name="theme-color" content="#0d5c4c">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='48' fill='%23fff'/><circle cx='50' cy='50' r='32' fill='%23c4161c'/></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <form id="slip" class="slip">
+    <h1>What are we eating, Richmond?</h1>
+    <p class="intro">Tick your order and we'll bring a few places to the table.</p>
+
+    <fieldset>
+      <legend>Feel like <span class="hint">up to 3, or none for anything</span></legend>
+      <div id="cravings" class="order"></div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Near</legend>
+      <div id="areas" class="ticks"></div>
+      <div class="place-row">
+        <input id="area-text" type="text" aria-label="Another area or address" placeholder="Another area or address" autocomplete="off">
+        <button type="button" id="area-go" class="small">Set area</button>
+      </div>
+      <button type="button" id="locate" class="small">Use my location</button>
+      <p id="where" class="where" role="status"></p>
+    </fieldset>
+
+    <div class="pair">
+      <label>Within
+        <select id="radius">
+          <option value="1">1 km</option>
+          <option value="3">3 km</option>
+          <option value="8">8 km</option>
+          <option value="20">20 km</option>
+        </select>
+      </label>
+      <label>Rated
+        <select id="rating">
+          <option value="0">Any rating</option>
+          <option value="3.5">3.5 and up</option>
+          <option value="4">4 and up</option>
+          <option value="4.5">4.5 and up</option>
+        </select>
+      </label>
+      <label>Budget
+        <select id="budget">
+          <option value="0">Any price</option>
+          <option value="1">$ only</option>
+          <option value="2">Up to $$</option>
+          <option value="3">Up to $$$</option>
+        </select>
+      </label>
+      <label>Suggestions
+        <select id="count"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select>
+      </label>
+    </div>
+
+    <fieldset>
+      <legend>Must be</legend>
+      <div id="needs" class="ticks"></div>
+      <p class="hint">Dietary options are search matches, not guarantees. Check with the restaurant.</p>
+    </fieldset>
+
+    <button type="submit" class="primary">Find food</button>
+    <button type="button" id="reset" class="link">Clear saved preferences</button>
+  </form>
+
+  <section class="table" aria-label="Suggestions">
+    <p id="demo" class="demo" hidden><strong>Sample menu.</strong> These restaurants and reviews are made up. Add a Google key to see real ones.</p>
+    <p id="status" class="status" role="status"></p>
+    <div id="actions" class="actions" hidden>
+      <button type="button" id="refresh">Refresh</button>
+      <button type="button" id="pick" class="pick">Pick for us</button>
+    </div>
+    <div id="narrow" class="narrow" hidden></div>
+    <ol id="plates" class="plates"></ol>
+    <p id="credit" class="credit" hidden>Restaurant details, photos and reviews from <span translate="no">Google Maps</span>. Google chooses which reviews to share; newest of those come first.</p>
+  </section>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
