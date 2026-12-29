@@ -94,6 +94,7 @@ async function searchGoogle(prefs) {
       east: center.lng + dLng, west: center.lng - dLng,
     },
     maxResultCount: 20,
+    language: "en",
     region: "ca",
     ...(prefs.openNow && { isOpenNow: true }),
     ...(prefs.rating && { minRating: prefs.rating }),
@@ -117,7 +118,18 @@ export async function findArea(text) {
     locationBias: { center: AREAS[2], radius: 30000 },
   });
   if (!places[0]?.location) throw new Error("no-area");
-  return { name: places[0].displayName, lat: places[0].location.lat(), lng: places[0].location.lng() };
+  return { lat: places[0].location.lat(), lng: places[0].location.lng() };
+}
+
+// The street address for a location, or "" if Google can't say.
+export async function addressAt(at) {
+  if (isDemo) return "";
+  await google();
+  const { Geocoder } = await window.google.maps.importLibrary("geocoding");
+  const { results } = await new Geocoder().geocode({ location: at, language: "en" });
+  const best = results.find((r) => r.types.some((t) => /street_address|premise/.test(t))) || results[0];
+  // Street and city are enough; drop province, postal code and country.
+  return best ? best.formatted_address.split(", ").slice(0, 2).join(", ") : "";
 }
 
 // Made-up places: name, cravings, type, price, rating, ratings, lat, lng, diets, open now, review

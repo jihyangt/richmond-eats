@@ -39,7 +39,7 @@ jobs:
             exit 1
           fi
           mkdir _site
-          cp -r index.html style.css app.js places.js fonts _site/
+          cp -r index.html style.css app.js places.js dishes.js fonts _site/
           printf 'export const GOOGLE_MAPS_API_KEY = "%s";\n' "$key" > _site/config.js
           echo "ready=true" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-pages-artifact@v5

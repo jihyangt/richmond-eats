@@ -60,6 +60,8 @@ form>.primary{width:100%}
 .facts{display:flex;flex-wrap:wrap;gap:0 .9rem;margin:.25rem 0 0;padding:0;list-style:none;color:var(--soft)}
 .facts .rate{color:var(--ink);font-weight:700}
 .dish a{color:inherit;text-underline-offset:3px}
+.dishes{margin:.6rem 0 0;font-weight:700}
+.dishes span{font-weight:400;color:var(--soft)}
 .review{margin:.6rem 0 0}
 .review p{margin:0;overflow-wrap:anywhere}
 .review .by{color:var(--soft);font-size:.9375rem}

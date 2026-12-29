@@ -1,4 +1,5 @@
-import { AREAS, CRAVINGS, findArea, isDemo, search } from "./places.js";
+import { dishesFrom } from "./dishes.js";
+import { addressAt, AREAS, CRAVINGS, findArea, isDemo, search } from "./places.js";
 
 const $ = (id) => document.getElementById(id);
 const DIETS = ["vegetarian", "vegan", "halal", "gluten-free"];
@@ -71,7 +72,10 @@ $("slip").addEventListener("change", () => {
   prefs.openNow = values("open").length > 0;
   for (const k of ["radius", "rating", "budget", "count"]) prefs[k] = Number($(k).value);
   const area = AREAS.find((a) => a.id === values("area")[0]);
-  if (area && area.id !== prefs.center.id) setCenter(area);
+  if (area && area.id !== prefs.center.id) {
+    setCenter(area);
+    $("area-text").value = "";
+  }
   limitCravings();
   summarize();
   save(PREFS, prefs);
@@ -91,8 +95,7 @@ async function setTypedArea() {
   $("area-go").disabled = true;
   $("where").textContent = "Looking that up…";
   try {
-    setCenter(await findArea(text));
-    $("area-text").value = "";
+    setCenter({ name: text, ...await findArea(text) });
   } catch (e) {
     $("where").textContent = e.message === "demo-area"
       ? "Typing an area needs the Google key. Pick one of the four above for now."
@@ -105,11 +108,29 @@ $("area-text").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.p
 $("locate").addEventListener("click", () => {
   if (!navigator.geolocation) return void ($("where").textContent = "This browser can't share a location. Pick an area instead.");
   $("where").textContent = "Finding you…";
-  navigator.geolocation.getCurrentPosition(
-    // About 100 m precision is plenty for finding dinner.
-    ({ coords }) => setCenter({ name: "you", lat: +coords.latitude.toFixed(3), lng: +coords.longitude.toFixed(3) }),
-    () => { $("where").textContent = "Couldn't get your location. Allow it in the browser, or pick an area."; },
-    { timeout: 10000, maximumAge: 300000 });
+  $("locate").disabled = true;
+  navigator.geolocation.getCurrentPosition(async ({ coords }) => {
+    // About 100 m precision is plenty for finding dinner, and is all that gets saved.
+    const here = { name: "you", lat: +coords.latitude.toFixed(3), lng: +coords.longitude.toFixed(3) };
+    setCenter(here);
+    $("locate").disabled = false;
+    $("area-text").value = "";
+    try {
+      const address = await addressAt({ lat: coords.latitude, lng: coords.longitude });
+      if (prefs.center !== here) return; // Another area was chosen meanwhile.
+      if (address) {
+        // Shown for this visit only, never saved.
+        $("area-text").value = address;
+        $("where").textContent = "Searching near this address. Edit it if it's off, then tap Set area.";
+      } else $("where").textContent = "Using your location.";
+    } catch (e) {
+      console.error(e);
+      if (prefs.center === here) $("where").textContent = "Using your location. Its address couldn't be looked up.";
+    }
+  }, () => {
+    $("locate").disabled = false;
+    $("where").textContent = "Couldn't get your location. Allow it in the browser, or pick an area.";
+  }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 });
 });
 
 /* ---------- Choosing places ---------- */
@@ -156,7 +177,7 @@ function explain(e) {
   const m = String(e?.message || e);
   if (m === "network") return "Couldn't reach Google. Check your connection and try again.";
   if (/quota|RESOURCE_EXHAUSTED|429/i.test(m)) return "Today's Google search limit is used up. Try again tomorrow.";
-  if (/^key$|PERMISSION_DENIED|API key|ApiNotActivated|referer|403/i.test(m)) return "Google refused the key. Check that it allows this site and both Google APIs in the README.";
+  if (/^key$|PERMISSION_DENIED|API key|ApiNotActivated|referer|403/i.test(m)) return "Google refused the key. Check that it allows this site and the Google APIs listed in the README.";
   return "The search didn't work. Try again in a moment.";
 }
 
@@ -239,6 +260,7 @@ function dish(p) {
   }
   const isKept = kept.has(p.id), won = winner === p.id;
   const [first, ...more] = p.reviews;
+  const dishes = dishesFrom(p.reviews);
   const li = el("li", { className: "dish" + (winner && !won ? " dim" : "") },
     el("div", { className: "photo" }, food,
       p.photo?.by && el("p", { className: "photo-by" }, "Photo by ", link(p.photo.by.uri, p.photo.by.displayName)),
@@ -251,6 +273,7 @@ function dish(p) {
         p.price && el("li", {}, "$".repeat(p.price)),
         el("li", {}, distance(p.distance)),
         el("li", {}, p.type)),
+      dishes.length > 0 && el("p", { className: "dishes" }, el("span", {}, "Dishes in good reviews: "), dishes.join(", ")),
       first ? reviewNode(first) : el("p", { className: "review by" }, "No written reviews available."),
       more.length > 0 && el("details", {}, el("summary", { className: "more" }, `${more.length} more review${more.length === 1 ? "" : "s"}`), ...more.map(reviewNode)),
       el("div", { className: "dish-actions" },

@@ -15,10 +15,10 @@ Then open http://localhost:8000. Without a Google key it shows made-up sample re
 ## Show real restaurants
 
 1. In the [Google Cloud console](https://console.cloud.google.com/), create a project and turn on billing.
-2. Enable **Maps JavaScript API** and **Places API (New)**.
+2. Enable **Maps JavaScript API**, **Places API (New)** and **Geocoding API** (which turns "Use my location" into an address).
 3. Create an API key and restrict it:
    - Websites: your site's address, such as `https://YOUR-NAME.github.io/*`
-   - APIs: only the two above
+   - APIs: only the three above
 4. In the Google Maps Platform **Quotas** page, set daily limits. This is what stops charges; a budget alert only emails you. See below for numbers.
 5. In this repo, open **Settings > Secrets and variables > Actions** and add a repository secret named `GOOGLE_MAPS_API_KEY`.
 6. In **Settings > Pages**, set **Source** to **GitHub Actions**.
@@ -35,6 +35,7 @@ Check [current pricing](https://developers.google.com/maps/billing-and-pricing/p
 | Search with ratings and reviews (Text Search Enterprise + Atmosphere) | 1,000 | 1 per craving ticked, each time you tap Find food with a new order |
 | Photos (Place Details Photos) | 1,000 | 1 per restaurant photo shown |
 | Look up a typed area (Text Search Pro) | 5,000 | 1 per lookup |
+| Show the address for "Use my location" (Geocoding) | 10,000 | 1 per tap |
 
 A limit of 32 a day for Text Search and 32 a day for photos stays under 1,000 a month. Refreshing and narrowing reuse the last search, but each new photo counts. When photos run out, a Chinese character takes the photo's place.
 
@@ -42,3 +43,4 @@ A limit of 32 a day for Text Search and 32 a day for photos stays under 1,000 a 
 
 - Google shares up to 5 reviews per place and chooses which. The site puts the newest of those first.
 - Dietary options are search matches, not guarantees.
+- Google has no menu data. Dishes are names spotted in the 4 and 5 star reviews it shares, using the list in `dishes.js`. A place with none named shows none.
