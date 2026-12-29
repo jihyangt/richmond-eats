@@ -36,7 +36,7 @@ Check [current pricing](https://developers.google.com/maps/billing-and-pricing/p
 | Photos (Place Details Photos) | 1,000 | 1 per restaurant photo shown |
 | Look up a typed area (Text Search Pro) | 5,000 | 1 per lookup |
 
-A limit of 32 a day for Text Search and 32 a day for photos stays under 1,000 a month. Refreshing and narrowing reuse the last search, but each new photo counts. When photos run out, the plates show a character instead.
+A limit of 32 a day for Text Search and 32 a day for photos stays under 1,000 a month. Refreshing and narrowing reuse the last search, but each new photo counts. When photos run out, a Chinese character takes the photo's place.
 
 ## Good to know
 

@@ -29,11 +29,11 @@ const link = (url, text) => /^https:\/\//.test(url || "") ? el("a", { href: url,
 
 /* ---------- Order slip ---------- */
 function tick(type, name, value, checked, ...label) {
-  return el("label", {}, el("input", { type, name, value, checked }), el("span", { className: "box" }), ...label);
+  return el("label", {}, el("input", { type, name, value, checked }), ...label);
 }
 function drawSlip() {
   $("cravings").replaceChildren(...CRAVINGS.map((c) =>
-    tick("checkbox", "craving", c.id, prefs.cravings.includes(c.id), el("span", { className: "name" }, c.name, el("span", { className: "zh", lang: "zh-Hant", ariaHidden: "true" }, c.zh)))));
+    tick("checkbox", "craving", c.id, prefs.cravings.includes(c.id), c.name)));
   $("areas").replaceChildren(...AREAS.map((a) => tick("radio", "area", a.id, prefs.center.id === a.id, a.name)));
   $("needs").replaceChildren(
     tick("checkbox", "open", "open", prefs.openNow, "Open now"),
@@ -41,6 +41,17 @@ function drawSlip() {
   for (const k of ["radius", "rating", "budget", "count"]) $(k).value = prefs[k];
   $("where").textContent = prefs.center.id ? "" : `Searching near ${prefs.center.name}.`;
   limitCravings();
+  summarize();
+}
+function summarize() {
+  const chosen = (id) => $(id).selectedOptions[0].text;
+  $("summary").textContent = [
+    `Near ${prefs.center.name}, within ${prefs.radius} km`,
+    prefs.rating && `rated ${chosen("rating")}`,
+    prefs.budget && chosen("budget").toLowerCase(),
+    prefs.openNow && "open now",
+    ...prefs.diets,
+  ].filter(Boolean).join(", ");
 }
 function limitCravings() {
   const full = prefs.cravings.length >= MAX_CRAVINGS;
@@ -51,6 +62,7 @@ function setCenter(center) {
   save(PREFS, prefs);
   for (const i of $("areas").querySelectorAll("input")) i.checked = i.value === center.id;
   $("where").textContent = center.id ? "" : `Searching near ${center.name}.`;
+  summarize();
 }
 $("slip").addEventListener("change", () => {
   const values = (name) => [...document.querySelectorAll(`input[name=${name}]:checked`)].map((i) => i.value);
@@ -61,6 +73,7 @@ $("slip").addEventListener("change", () => {
   const area = AREAS.find((a) => a.id === values("area")[0]);
   if (area && area.id !== prefs.center.id) setCenter(area);
   limitCravings();
+  summarize();
   save(PREFS, prefs);
 });
 $("slip").addEventListener("submit", (e) => { e.preventDefault(); find(true); });
@@ -153,13 +166,14 @@ async function find(scroll) {
   pool = []; shown = []; seen = new Set(); kept = new Set(); narrowing = []; winner = null;
   draw();
   $("status").textContent = "Finding food…";
-  if (scroll && matchMedia("(max-width:56rem)").matches) document.querySelector(".table").scrollIntoView();
+  if (scroll) $("table").scrollIntoView();
   try {
     const found = await search({ ...prefs });
     if (mine !== run) return;
     pool = found;
     deal();
     draw();
+    if (scroll) $("table").scrollIntoView();
   } catch (e) {
     if (mine !== run) return;
     console.error(e);
@@ -185,6 +199,7 @@ $("refresh").addEventListener("click", () => {
   if (!unseen()) seen = new Set();
   deal();
   draw();
+  $("table").scrollIntoView();
 });
 
 $("pick").addEventListener("click", async () => {
@@ -195,7 +210,7 @@ $("pick").addEventListener("click", async () => {
   if (shown.length > 1 && !matchMedia("(prefers-reduced-motion:reduce)").matches) {
     const steps = shown.length * 3 + choice;
     for (let i = 0; i <= steps; i++) {
-      [...$("plates").children].forEach((li, j) => li.classList.toggle("on", j === i % shown.length));
+      $("pick").textContent = shown[i % shown.length].name;
       await new Promise((r) => setTimeout(r, 60 + 200 * (i / steps) ** 3));
       if (mine !== run) return;
     }
@@ -215,32 +230,31 @@ function reviewNode(r) {
     el("p", { className: "by" }, link(r.url, r.by), r.rating ? `, ${r.rating} out of 5` : "", r.when ? `, ${r.when}` : ""));
 }
 function dish(p) {
-  // The plate shows the photo, or the dish name in Chinese if there isn't one.
+  // Shows the photo, or the dish name in Chinese if there isn't one.
   const blank = () => el("div", { className: "food", ariaHidden: "true", lang: "zh-Hant" }, p.glyph || "食");
   let food = blank();
   if (p.photo) {
-    food = el("img", { className: "food", alt: `Photo from ${p.name}`, src: p.photo.url });
+    food = el("img", { className: "food", alt: `Photo from ${p.name}`, loading: "lazy", src: p.photo.url });
     food.addEventListener("error", () => food.replaceWith(blank()));
   }
   const isKept = kept.has(p.id), won = winner === p.id;
   const [first, ...more] = p.reviews;
-  const li = el("li", { className: "dish" + (won ? " on" : winner ? " dim" : "") },
-    el("div", { className: "plate-col" },
-      el("div", { className: "plate" }, food, won && el("span", { className: "stamp" }, "This one!")),
-      p.photo?.by && el("p", { className: "photo-by" }, "Photo by ", link(p.photo.by.uri, p.photo.by.displayName))),
+  const li = el("li", { className: "dish" + (winner && !won ? " dim" : "") },
+    el("div", { className: "photo" }, food,
+      p.photo?.by && el("p", { className: "photo-by" }, "Photo by ", link(p.photo.by.uri, p.photo.by.displayName)),
+      won && el("span", { className: "stamp" }, "This one!")),
     el("div", {},
       el("h2", { tabIndex: -1 }, p.name),
       el("ul", { className: "facts" },
         el("li", { className: "rate" }, p.rating ? `★ ${p.rating.toFixed(1)}` : "Not rated yet"),
         p.ratings > 0 && el("li", {}, `${p.ratings.toLocaleString("en-CA")} rating${p.ratings === 1 ? "" : "s"}`),
-        el("li", {}, p.type),
         p.price && el("li", {}, "$".repeat(p.price)),
-        el("li", {}, `${distance(p.distance)} away`)),
-      p.address && el("p", { className: "addr" }, p.address),
+        el("li", {}, distance(p.distance)),
+        el("li", {}, p.type)),
       first ? reviewNode(first) : el("p", { className: "review by" }, "No written reviews available."),
-      more.length > 0 && el("details", {}, el("summary", {}, `${more.length} more review${more.length === 1 ? "" : "s"}`), ...more.map(reviewNode)),
+      more.length > 0 && el("details", {}, el("summary", { className: "more" }, `${more.length} more review${more.length === 1 ? "" : "s"}`), ...more.map(reviewNode)),
       el("div", { className: "dish-actions" },
-        p.url && link(p.url, "Open in Google Maps"),
+        p.url && link(p.url, "Google Maps"),
         el("button", { type: "button", className: "keep", ariaPressed: String(isKept), disabled: picking, onclick() {
           kept.has(p.id) ? kept.delete(p.id) : kept.add(p.id);
           this.ariaPressed = String(kept.has(p.id));
@@ -265,7 +279,7 @@ function dish(p) {
 function drawStatus() {
   const n = shown.length, left = unseen();
   const won = shown.find((p) => p.id === winner);
-  $("refresh").textContent = !left && n ? "Start again from the top" : kept.size ? "Refresh the rest" : "Refresh";
+  $("refresh-label").textContent = !left && n ? "Start over" : kept.size ? "Refresh the rest" : "Refresh";
   $("refresh").disabled = picking || (n > 0 && kept.size >= n && n >= prefs.count);
   $("status").textContent = won ? `Go to ${won.name}.`
     : !pool.length ? "Nothing matched. Try a wider distance, a lower rating or fewer ticks."
@@ -276,6 +290,7 @@ function draw() {
   $("plates").replaceChildren(...shown.map(dish));
   $("actions").hidden = !shown.length;
   $("pick").disabled = picking;
+  $("pick").textContent = "Pick for us";
   $("credit").hidden = isDemo || !shown.length;
   drawStatus();
 
@@ -299,8 +314,16 @@ function draw() {
     if (type !== "Restaurant") add(`no:${type}`, label, false, { label, test: (p) => p.type !== type });
   }
   $("narrow").hidden = !buttons.length || !pool.length;
-  $("narrow").replaceChildren("Narrow down", ...buttons);
+  $("narrow").replaceChildren(...buttons);
 }
+
+// The bottom bar stays out of the way until the order form is scrolled past.
+function placeBar() {
+  $("actions").classList.toggle("away", document.querySelector("#slip > .primary").getBoundingClientRect().bottom > 0);
+}
+addEventListener("scroll", placeBar, { passive: true });
+addEventListener("resize", placeBar);
+placeBar();
 
 /* ---------- Start ---------- */
 drawSlip();

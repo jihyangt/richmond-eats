@@ -65,7 +65,7 @@ function fromGoogle(p, center) {
     price: price > 0 ? price : null,
     distance: km(center, at),
     url: p.googleMapsURI,
-    photo: photo && { url: photo.getURI({ maxWidth: 480, maxHeight: 480 }), by: photo.authorAttributions?.[0] },
+    photo: photo && { url: photo.getURI({ maxWidth: 1000, maxHeight: 1000 }), by: photo.authorAttributions?.[0] },
     reviews: (p.reviews || [])
       .filter((r) => r.text)
       .sort((a, b) => (b.publishTime || 0) - (a.publishTime || 0))
