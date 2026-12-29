@@ -20,9 +20,11 @@ Then open http://localhost:8000. Without a Google key it shows made-up sample re
    - Websites: your site's address, such as `https://YOUR-NAME.github.io/*`
    - APIs: only the two above
 4. In the Google Maps Platform **Quotas** page, set daily limits. This is what stops charges; a budget alert only emails you. See below for numbers.
-5. Paste the key into `config.js`.
+5. In this repo, open **Settings > Secrets and variables > Actions** and add a repository secret named `GOOGLE_MAPS_API_KEY`.
+6. In **Settings > Pages**, set **Source** to **GitHub Actions**.
+7. In the **Actions** tab, open **Publish site** and click **Run workflow**. Later pushes to `main` publish by themselves.
 
-The key is visible to anyone who opens the site, so do steps 3 and 4 before step 5.
+The secret keeps the key out of the repo, but the published site still sends it to every visitor's browser. The restrictions and daily limits in steps 3 and 4 are what protect it.
 
 ## Google's free usage
 

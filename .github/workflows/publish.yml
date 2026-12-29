@@ -1,0 +1,62 @@
+name: Publish site
+
+# Publishes to GitHub Pages with the Google key filled in from the repository
+# secret GOOGLE_MAPS_API_KEY. In Settings > Pages, Source must be "GitHub Actions".
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      ready: ${{ steps.key.outputs.ready }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Build the site with the key
+        id: key
+        env:
+          GOOGLE_MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
+        run: |
+          key="$(printf %s "$GOOGLE_MAPS_API_KEY" | tr -d '[:space:]')"
+          if [ -z "$key" ]; then
+            echo "::warning::Nothing published. Add the repository secret GOOGLE_MAPS_API_KEY, then run this workflow again."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if ! printf %s "$key" | grep -Eq '^[A-Za-z0-9_-]+$'; then
+            echo "::error::GOOGLE_MAPS_API_KEY should be only the key, without quotes or other text."
+            exit 1
+          fi
+          mkdir _site
+          cp -r index.html style.css app.js places.js fonts _site/
+          printf 'export const GOOGLE_MAPS_API_KEY = "%s";\n' "$key" > _site/config.js
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-pages-artifact@v5
+        if: steps.key.outputs.ready == 'true'
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    if: needs.build.outputs.ready == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
